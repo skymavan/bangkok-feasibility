@@ -1,0 +1,120 @@
+name: Deploy
+
+# Every push to main: run the tests, then build and deploy the API, then the web
+# app, to two Cloud Run services. Google sign-in uses Workload Identity
+# Federation, so no key is stored in this repository.
+#
+# Repository variables (Settings > Secrets and variables > Actions > Variables):
+#   GCP_PROJECT_ID, GCP_REGION, GCP_WIF_PROVIDER, GCP_DEPLOY_SA, GCP_RUNTIME_SA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: ${{ vars.GCP_PROJECT_ID }}
+  REGION: ${{ vars.GCP_REGION }}
+  REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/bangkok-feasibility
+  API_SERVICE: bangkok-feasibility-api
+  WEB_SERVICE: bangkok-feasibility-web
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  api:
+    name: Deploy API
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      url: ${{ steps.url.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - run: gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+      - name: Build and push
+        run: |
+          docker build -t "$REGISTRY/api:$GITHUB_SHA" .
+          docker push "$REGISTRY/api:$GITHUB_SHA"
+      - name: Deploy
+        # Environment variables already on the service (ALLOWED_ORIGINS) are kept.
+        run: |
+          gcloud run deploy "$API_SERVICE" \
+            --project "$PROJECT" --region "$REGION" \
+            --image "$REGISTRY/api:$GITHUB_SHA" \
+            --service-account "${{ vars.GCP_RUNTIME_SA }}" \
+            --allow-unauthenticated \
+            --min-instances 0 --max-instances 2 \
+            --cpu 1 --memory 1Gi --cpu-boost \
+            --quiet
+      - id: url
+        run: |
+          url=$(gcloud run services describe "$API_SERVICE" --project "$PROJECT" --region "$REGION" --format 'value(status.url)')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Smoke check
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 5 "${{ steps.url.outputs.url }}/api/health"
+
+  web:
+    name: Deploy web
+    needs: api
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - run: gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+      - name: Build and push
+        # The API address is compiled into the client bundle.
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_API_URL="${{ needs.api.outputs.url }}" \
+            -t "$REGISTRY/web:$GITHUB_SHA" apps/web
+          docker push "$REGISTRY/web:$GITHUB_SHA"
+      - name: Deploy
+        run: |
+          gcloud run deploy "$WEB_SERVICE" \
+            --project "$PROJECT" --region "$REGION" \
+            --image "$REGISTRY/web:$GITHUB_SHA" \
+            --service-account "${{ vars.GCP_RUNTIME_SA }}" \
+            --allow-unauthenticated \
+            --min-instances 0 --max-instances 2 \
+            --cpu 1 --memory 512Mi \
+            --quiet
+      - name: Allow the web app's addresses on the API
+        # Cloud Run gives a service more than one address. The API answers
+        # browsers from exactly those, so the list is refreshed only if it changed.
+        run: |
+          wanted=$(gcloud run services describe "$WEB_SERVICE" --project "$PROJECT" --region "$REGION" --format json \
+            | jq -r '[.status.url] + ((.metadata.annotations["run.googleapis.com/urls"] // "[]") | fromjson) | unique | join(",")')
+          current=$(gcloud run services describe "$API_SERVICE" --project "$PROJECT" --region "$REGION" --format json \
+            | jq -r '[.spec.template.spec.containers[0].env[]? | select(.name == "ALLOWED_ORIGINS") | .value][0] // ""')
+          echo "web addresses: $wanted"
+          if [ "$wanted" != "$current" ]; then
+            gcloud run services update "$API_SERVICE" --project "$PROJECT" --region "$REGION" \
+              --update-env-vars "^@^ALLOWED_ORIGINS=$wanted" --quiet
+          fi
+      - name: Smoke check
+        run: |
+          url=$(gcloud run services describe "$WEB_SERVICE" --project "$PROJECT" --region "$REGION" --format 'value(status.url)')
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --output /dev/null "$url"
+          echo "### Live: $url" >> "$GITHUB_STEP_SUMMARY"

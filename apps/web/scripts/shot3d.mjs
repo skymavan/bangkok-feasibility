@@ -1,0 +1,14 @@
+import { chromium } from "@playwright/test";
+const out = new URL("../screenshots/", import.meta.url).pathname;
+const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+page.on("console", (m) => { if (m.type() === "error") console.log("[error]", m.text().slice(0, 300)); });
+page.on("pageerror", (e) => console.log("[pageerror]", e.message));
+await page.goto("http://localhost:3000", { waitUntil: "domcontentloaded" });
+await page.waitForSelector('[data-testid="map-canvas"][data-ready="true"]', { timeout: 30000 });
+await page.click(`[data-testid="sample-${process.argv[2] ?? "road-l"}"]`);
+await page.waitForSelector('[data-testid="concept-card"]', { timeout: 20000 });
+await page.click('[data-testid="view-3d"]');
+await page.waitForTimeout(4500);
+await page.screenshot({ path: `${out}${process.argv[3] ?? "07-3d-check"}.png` });
+await browser.close();

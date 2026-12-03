@@ -1,0 +1,2423 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Bangkok Feasibility API",
+  "description": "Deterministic geometry and regulatory engine for Bangkok plots.",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/health": {
+   "get": {
+    "summary": "Health",
+    "operationId": "health_api_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object",
+         "title": "Response Health Api Health Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/meta": {
+   "get": {
+    "summary": "Meta",
+    "operationId": "meta_api_meta_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MetaResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/context": {
+   "get": {
+    "summary": "Context",
+    "operationId": "context_api_context_get",
+    "parameters": [
+     {
+      "name": "lon",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "number",
+       "maximum": 101.0,
+       "minimum": 100.2,
+       "title": "Lon"
+      }
+     },
+     {
+      "name": "lat",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "number",
+       "maximum": 14.1,
+       "minimum": 13.4,
+       "title": "Lat"
+      }
+     },
+     {
+      "name": "radius",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "maximum": 600,
+       "minimum": 80,
+       "default": 350,
+       "title": "Radius"
+      }
+     },
+     {
+      "name": "origin_lon",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Origin Lon"
+      }
+     },
+     {
+      "name": "origin_lat",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Origin Lat"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ContextResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/zone": {
+   "get": {
+    "summary": "Zone",
+    "operationId": "zone_api_zone_get",
+    "parameters": [
+     {
+      "name": "lon",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "number",
+       "maximum": 101.0,
+       "minimum": 100.2,
+       "title": "Lon"
+      }
+     },
+     {
+      "name": "lat",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "number",
+       "maximum": 14.1,
+       "minimum": 13.4,
+       "title": "Lat"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ZoneLookupResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/roads/suggest": {
+   "post": {
+    "summary": "Roads Suggest",
+    "operationId": "roads_suggest_api_roads_suggest_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RoadSuggestRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RoadSuggestResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/analyze": {
+   "post": {
+    "summary": "Analyze Plot",
+    "operationId": "analyze_plot_api_analyze_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnalyzeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AnalyzeResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AnalysisOptions": {
+    "properties": {
+     "floor_to_floor_m": {
+      "type": "number",
+      "maximum": 6.0,
+      "minimum": 2.6,
+      "title": "Floor To Floor M",
+      "default": 3.2
+     },
+     "avg_unit_area_m2": {
+      "type": "number",
+      "maximum": 400.0,
+      "minimum": 20.0,
+      "title": "Avg Unit Area M2",
+      "default": 35.0
+     },
+     "count_parking_in_far": {
+      "type": "boolean",
+      "title": "Count Parking In Far",
+      "default": true
+     },
+     "conflict_policy": {
+      "type": "string",
+      "enum": [
+       "stricter",
+       "bma_ordinance"
+      ],
+      "title": "Conflict Policy",
+      "default": "stricter"
+     },
+     "road_continuity_confirmed": {
+      "type": "boolean",
+      "title": "Road Continuity Confirmed",
+      "description": "User attests the access road keeps its width to a connecting public road",
+      "default": false
+     },
+     "include_planned_stations": {
+      "type": "boolean",
+      "title": "Include Planned Stations",
+      "default": false
+     },
+     "station_override": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Station Override",
+      "description": "Force the 500 m station test on/off instead of measuring"
+     },
+     "zone_override": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Zone Override",
+      "description": "Zone code such as 'ย.4' when the plot is outside the data"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "AnalysisOptions"
+   },
+   "AnalyzeRequest": {
+    "properties": {
+     "plot": {
+      "$ref": "#/components/schemas/PolygonGeometry"
+     },
+     "frontages": {
+      "items": {
+       "$ref": "#/components/schemas/Frontage"
+      },
+      "type": "array",
+      "maxItems": 2,
+      "title": "Frontages"
+     },
+     "building_type": {
+      "type": "string",
+      "enum": [
+       "condominium",
+       "detached_house"
+      ],
+      "title": "Building Type",
+      "default": "condominium"
+     },
+     "origin": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LonLat"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Scene origin for local coordinates; defaults to plot centroid"
+     },
+     "options": {
+      "$ref": "#/components/schemas/AnalysisOptions"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "plot"
+    ],
+    "title": "AnalyzeRequest"
+   },
+   "AnalyzeResponse": {
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     },
+     "errors": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Errors"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings"
+     },
+     "site": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SiteInfo"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "zone": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ZoneInfo"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "station": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StationTest"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "limits": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Limits"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/RuleResult"
+      },
+      "type": "array",
+      "title": "Rules"
+     },
+     "envelopes": {
+      "items": {
+       "$ref": "#/components/schemas/Envelope"
+      },
+      "type": "array",
+      "title": "Envelopes"
+     },
+     "constraints": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConstraintLayers"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "concepts": {
+      "items": {
+       "$ref": "#/components/schemas/Concept"
+      },
+      "type": "array",
+      "title": "Concepts"
+     },
+     "overlays": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/OverlayHit"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Overlays",
+      "description": "None when the ordinance layer is unavailable"
+     },
+     "assumptions": {
+      "items": {
+       "$ref": "#/components/schemas/Assumption"
+      },
+      "type": "array",
+      "title": "Assumptions"
+     },
+     "computed_in_ms": {
+      "type": "number",
+      "title": "Computed In Ms",
+      "default": 0.0
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "ok"
+    ],
+    "title": "AnalyzeResponse"
+   },
+   "Assumption": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "verified",
+       "provisional",
+       "missing"
+      ],
+      "title": "Status"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "text",
+     "status"
+    ],
+    "title": "Assumption"
+   },
+   "CheckItem": {
+    "properties": {
+     "rule_id": {
+      "type": "string",
+      "title": "Rule Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "pass",
+       "fail",
+       "warning",
+       "info",
+       "not_checked"
+      ],
+      "title": "Status"
+     },
+     "actual": {
+      "type": "string",
+      "title": "Actual"
+     },
+     "limit": {
+      "type": "string",
+      "title": "Limit"
+     },
+     "source": {
+      "$ref": "#/components/schemas/Source"
+     },
+     "verification": {
+      "type": "string",
+      "enum": [
+       "verified",
+       "provisional",
+       "missing"
+      ],
+      "title": "Verification"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "rule_id",
+     "label",
+     "status",
+     "actual",
+     "limit",
+     "source",
+     "verification"
+    ],
+    "title": "CheckItem"
+   },
+   "Concept": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "strategy": {
+      "type": "string",
+      "title": "Strategy"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "envelope_id": {
+      "type": "string",
+      "enum": [
+       "low",
+       "mid",
+       "high"
+      ],
+      "title": "Envelope Id"
+     },
+     "floors": {
+      "items": {
+       "$ref": "#/components/schemas/Floor"
+      },
+      "type": "array",
+      "title": "Floors"
+     },
+     "footprint_geo": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Footprint Geo"
+     },
+     "metrics": {
+      "$ref": "#/components/schemas/ConceptMetrics"
+     },
+     "checklist": {
+      "items": {
+       "$ref": "#/components/schemas/CheckItem"
+      },
+      "type": "array",
+      "title": "Checklist"
+     },
+     "passes": {
+      "type": "boolean",
+      "title": "Passes"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "strategy",
+     "description",
+     "envelope_id",
+     "floors",
+     "footprint_geo",
+     "metrics",
+     "checklist",
+     "passes"
+    ],
+    "title": "Concept"
+   },
+   "ConceptMetrics": {
+    "properties": {
+     "gfa_m2": {
+      "type": "number",
+      "title": "Gfa M2"
+     },
+     "far": {
+      "type": "number",
+      "title": "Far"
+     },
+     "footprint_m2": {
+      "type": "number",
+      "title": "Footprint M2"
+     },
+     "coverage_pct": {
+      "type": "number",
+      "title": "Coverage Pct"
+     },
+     "open_space_m2": {
+      "type": "number",
+      "title": "Open Space M2"
+     },
+     "open_space_required_m2": {
+      "type": "number",
+      "title": "Open Space Required M2"
+     },
+     "permeable_required_m2": {
+      "type": "number",
+      "title": "Permeable Required M2"
+     },
+     "height_m": {
+      "type": "number",
+      "title": "Height M"
+     },
+     "storeys": {
+      "type": "integer",
+      "title": "Storeys"
+     },
+     "residential_gfa_m2": {
+      "type": "number",
+      "title": "Residential Gfa M2"
+     },
+     "parking_gfa_m2": {
+      "type": "number",
+      "title": "Parking Gfa M2"
+     },
+     "est_units": {
+      "type": "integer",
+      "title": "Est Units"
+     },
+     "parking_required": {
+      "type": "integer",
+      "title": "Parking Required"
+     },
+     "efficiency_vs_max_gfa_pct": {
+      "type": "number",
+      "title": "Efficiency Vs Max Gfa Pct"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "gfa_m2",
+     "far",
+     "footprint_m2",
+     "coverage_pct",
+     "open_space_m2",
+     "open_space_required_m2",
+     "permeable_required_m2",
+     "height_m",
+     "storeys",
+     "residential_gfa_m2",
+     "parking_gfa_m2",
+     "est_units",
+     "parking_required",
+     "efficiency_vs_max_gfa_pct"
+    ],
+    "title": "ConceptMetrics"
+   },
+   "ConstraintLayers": {
+    "properties": {
+     "road_setback_zones_local": {
+      "items": {
+       "items": {
+        "items": {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Road Setback Zones Local"
+     },
+     "boundary_setback_zones_local": {
+      "items": {
+       "items": {
+        "items": {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Boundary Setback Zones Local"
+     },
+     "road_surface_local": {
+      "items": {
+       "items": {
+        "items": {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Road Surface Local"
+     },
+     "height_plane": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Mesh"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "road_setback_zones_local",
+     "boundary_setback_zones_local",
+     "road_surface_local",
+     "height_plane"
+    ],
+    "title": "ConstraintLayers",
+    "description": "Geometry that explains the envelope, for display."
+   },
+   "ContextBuilding": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "height_m": {
+      "type": "number",
+      "title": "Height M"
+     },
+     "height_source": {
+      "type": "string",
+      "enum": [
+       "bma_survey",
+       "default"
+      ],
+      "title": "Height Source"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "polygon_local": {
+      "items": {
+       "items": {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Polygon Local"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "height_m",
+     "height_source",
+     "polygon_local"
+    ],
+    "title": "ContextBuilding"
+   },
+   "ContextResponse": {
+    "properties": {
+     "origin": {
+      "$ref": "#/components/schemas/LonLat"
+     },
+     "radius_m": {
+      "type": "number",
+      "title": "Radius M"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "cache",
+       "live",
+       "mixed",
+       "unavailable"
+      ],
+      "title": "Source"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Notes"
+     },
+     "buildings": {
+      "items": {
+       "$ref": "#/components/schemas/ContextBuilding"
+      },
+      "type": "array",
+      "title": "Buildings"
+     },
+     "roads": {
+      "items": {
+       "$ref": "#/components/schemas/ContextRoad"
+      },
+      "type": "array",
+      "title": "Roads"
+     },
+     "stations": {
+      "items": {
+       "$ref": "#/components/schemas/ContextStation"
+      },
+      "type": "array",
+      "title": "Stations"
+     },
+     "zones": {
+      "items": {
+       "$ref": "#/components/schemas/ContextZone"
+      },
+      "type": "array",
+      "title": "Zones"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "origin",
+     "radius_m",
+     "source",
+     "buildings",
+     "roads",
+     "stations",
+     "zones"
+    ],
+    "title": "ContextResponse"
+   },
+   "ContextRoad": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name_th": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name Th"
+     },
+     "row_width_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Row Width M"
+     },
+     "surface_width_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Surface Width M"
+     },
+     "register_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Register Name"
+     },
+     "line_local": {
+      "items": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Line Local"
+     },
+     "line_geo": {
+      "items": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Line Geo"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "name_th",
+     "row_width_m",
+     "surface_width_m",
+     "register_name",
+     "line_local",
+     "line_geo"
+    ],
+    "title": "ContextRoad"
+   },
+   "ContextStation": {
+    "properties": {
+     "name_th": {
+      "type": "string",
+      "title": "Name Th"
+     },
+     "line": {
+      "type": "string",
+      "title": "Line"
+     },
+     "operational": {
+      "type": "boolean",
+      "title": "Operational"
+     },
+     "local": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "Local"
+     },
+     "geo": {
+      "$ref": "#/components/schemas/LonLat"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name_th",
+     "line",
+     "operational",
+     "local",
+     "geo"
+    ],
+    "title": "ContextStation"
+   },
+   "ContextZone": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "subzone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subzone"
+     },
+     "far": {
+      "type": "number",
+      "title": "Far"
+     },
+     "osr_pct": {
+      "type": "number",
+      "title": "Osr Pct"
+     },
+     "colour": {
+      "type": "string",
+      "title": "Colour"
+     },
+     "geo": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Geo"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code",
+     "subzone",
+     "far",
+     "osr_pct",
+     "colour",
+     "geo"
+    ],
+    "title": "ContextZone"
+   },
+   "EdgeInfo": {
+    "properties": {
+     "index": {
+      "type": "integer",
+      "title": "Index"
+     },
+     "length_m": {
+      "type": "number",
+      "title": "Length M"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "road",
+       "boundary"
+      ],
+      "title": "Kind"
+     },
+     "frontage_index": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frontage Index"
+     },
+     "a_local": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "A Local"
+     },
+     "b_local": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "B Local"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "index",
+     "length_m",
+     "kind",
+     "a_local",
+     "b_local"
+    ],
+    "title": "EdgeInfo"
+   },
+   "Envelope": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "enum": [
+       "low",
+       "mid",
+       "high"
+      ],
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "available": {
+      "type": "boolean",
+      "title": "Available"
+     },
+     "unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unavailable Reason"
+     },
+     "height_class": {
+      "type": "string",
+      "title": "Height Class"
+     },
+     "min_height_m": {
+      "type": "number",
+      "title": "Min Height M"
+     },
+     "max_height_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Height M"
+     },
+     "road_setback_m": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "Road Setback M",
+      "description": "Per frontage, from the road boundary"
+     },
+     "boundary_setback_m": {
+      "type": "number",
+      "title": "Boundary Setback M"
+     },
+     "footprint_local": {
+      "items": {
+       "items": {
+        "items": {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Footprint Local"
+     },
+     "footprint_geo": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Footprint Geo"
+     },
+     "footprint_area_m2": {
+      "type": "number",
+      "title": "Footprint Area M2"
+     },
+     "peak_height_m": {
+      "type": "number",
+      "title": "Peak Height M"
+     },
+     "volume_m3": {
+      "type": "number",
+      "title": "Volume M3"
+     },
+     "slices": {
+      "items": {
+       "$ref": "#/components/schemas/Slice"
+      },
+      "type": "array",
+      "title": "Slices"
+     },
+     "gfa_capacity_m2": {
+      "type": "number",
+      "title": "Gfa Capacity M2",
+      "description": "Sum of floor plates that fit, before FAR"
+     },
+     "mesh": {
+      "$ref": "#/components/schemas/Mesh"
+     },
+     "road_setback_zones_local": {
+      "items": {
+       "items": {
+        "items": {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Road Setback Zones Local"
+     },
+     "boundary_setback_zones_local": {
+      "items": {
+       "items": {
+        "items": {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Boundary Setback Zones Local"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "available",
+     "height_class",
+     "min_height_m",
+     "max_height_m",
+     "road_setback_m",
+     "boundary_setback_m",
+     "footprint_local",
+     "footprint_geo",
+     "footprint_area_m2",
+     "peak_height_m",
+     "volume_m3",
+     "slices",
+     "gfa_capacity_m2",
+     "mesh"
+    ],
+    "title": "Envelope",
+    "description": "The space a building of one height class may fill."
+   },
+   "Floor": {
+    "properties": {
+     "level": {
+      "type": "integer",
+      "title": "Level"
+     },
+     "z0": {
+      "type": "number",
+      "title": "Z0"
+     },
+     "z1": {
+      "type": "number",
+      "title": "Z1"
+     },
+     "use": {
+      "type": "string",
+      "enum": [
+       "residential",
+       "parking",
+       "lobby"
+      ],
+      "title": "Use"
+     },
+     "polygons_local": {
+      "items": {
+       "items": {
+        "items": {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Polygons Local"
+     },
+     "area_m2": {
+      "type": "number",
+      "title": "Area M2"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "level",
+     "z0",
+     "z1",
+     "use",
+     "polygons_local",
+     "area_m2"
+    ],
+    "title": "Floor"
+   },
+   "Frontage": {
+    "properties": {
+     "edge_indices": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Edge Indices"
+     },
+     "road_width_m": {
+      "type": "number",
+      "maximum": 120.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Road Width M",
+      "description": "Right-of-way width (เขตทาง), metres"
+     },
+     "road_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Road Name"
+     },
+     "width_source": {
+      "type": "string",
+      "enum": [
+       "bma_register",
+       "user"
+      ],
+      "title": "Width Source",
+      "default": "user"
+     },
+     "is_public": {
+      "type": "boolean",
+      "title": "Is Public",
+      "default": true
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "edge_indices",
+     "road_width_m"
+    ],
+    "title": "Frontage",
+    "description": "A public road the plot faces.\n\n``edge_indices`` are indices into the plot's exterior ring as sent by the\nclient: edge i runs from vertex i to vertex i+1 (the closing vertex, if\npresent, is ignored)."
+   },
+   "FrontageInfo": {
+    "properties": {
+     "index": {
+      "type": "integer",
+      "title": "Index"
+     },
+     "road_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Road Name"
+     },
+     "road_width_m": {
+      "type": "number",
+      "title": "Road Width M"
+     },
+     "width_source": {
+      "type": "string",
+      "title": "Width Source"
+     },
+     "length_m": {
+      "type": "number",
+      "title": "Length M"
+     },
+     "is_governing": {
+      "type": "boolean",
+      "title": "Is Governing"
+     },
+     "line_local": {
+      "items": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Line Local"
+     },
+     "far_side_local": {
+      "items": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Far Side Local"
+     },
+     "centreline_local": {
+      "items": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Centreline Local"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "index",
+     "road_name",
+     "road_width_m",
+     "width_source",
+     "length_m",
+     "is_governing",
+     "line_local",
+     "far_side_local",
+     "centreline_local"
+    ],
+    "title": "FrontageInfo"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Limits": {
+    "properties": {
+     "far": {
+      "type": "number",
+      "title": "Far"
+     },
+     "far_gfa_m2": {
+      "type": "number",
+      "title": "Far Gfa M2"
+     },
+     "use_cap_gfa_m2": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Use Cap Gfa M2"
+     },
+     "use_cap_reason": {
+      "type": "string",
+      "title": "Use Cap Reason"
+     },
+     "max_gfa_m2": {
+      "type": "number",
+      "title": "Max Gfa M2"
+     },
+     "binding_constraint": {
+      "type": "string",
+      "title": "Binding Constraint"
+     },
+     "min_open_space_m2_at_max_gfa": {
+      "type": "number",
+      "title": "Min Open Space M2 At Max Gfa"
+     },
+     "max_coverage_m2": {
+      "type": "number",
+      "title": "Max Coverage M2"
+     },
+     "max_coverage_pct": {
+      "type": "number",
+      "title": "Max Coverage Pct"
+     },
+     "high_rise_allowed": {
+      "type": "boolean",
+      "title": "High Rise Allowed"
+     },
+     "high_rise_reason": {
+      "type": "string",
+      "title": "High Rise Reason"
+     },
+     "use_permitted": {
+      "type": "boolean",
+      "title": "Use Permitted"
+     },
+     "use_reason": {
+      "type": "string",
+      "title": "Use Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "far",
+     "far_gfa_m2",
+     "use_cap_gfa_m2",
+     "use_cap_reason",
+     "max_gfa_m2",
+     "binding_constraint",
+     "min_open_space_m2_at_max_gfa",
+     "max_coverage_m2",
+     "max_coverage_pct",
+     "high_rise_allowed",
+     "high_rise_reason",
+     "use_permitted",
+     "use_reason"
+    ],
+    "title": "Limits"
+   },
+   "LonLat": {
+    "properties": {
+     "lon": {
+      "type": "number",
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Lon"
+     },
+     "lat": {
+      "type": "number",
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Lat"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "lon",
+     "lat"
+    ],
+    "title": "LonLat"
+   },
+   "Mesh": {
+    "properties": {
+     "positions": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "Positions"
+     },
+     "indices": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Indices"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "positions",
+     "indices"
+    ],
+    "title": "Mesh",
+    "description": "Indexed triangle mesh in the local frame. positions = [x, y, z, ...]."
+   },
+   "MetaResponse": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "plan_version": {
+      "type": "string",
+      "title": "Plan Version"
+     },
+     "demo_bbox": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "Demo Bbox"
+     },
+     "demo_center": {
+      "$ref": "#/components/schemas/LonLat"
+     },
+     "supported_zones": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Supported Zones"
+     },
+     "verified_zones": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Verified Zones"
+     },
+     "building_types": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "condominium",
+        "detached_house"
+       ]
+      },
+      "type": "array",
+      "title": "Building Types"
+     },
+     "datasets": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "object",
+      "title": "Datasets"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "version",
+     "plan_version",
+     "demo_bbox",
+     "demo_center",
+     "supported_zones",
+     "verified_zones",
+     "building_types",
+     "datasets"
+    ],
+    "title": "MetaResponse"
+   },
+   "OverlayHit": {
+    "properties": {
+     "name_th": {
+      "type": "string",
+      "title": "Name Th"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "area_th": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Area Th"
+     },
+     "gazette_th": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gazette Th"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "affects_residential": {
+      "type": "boolean",
+      "title": "Affects Residential"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name_th",
+     "code",
+     "affects_residential",
+     "note"
+    ],
+    "title": "OverlayHit",
+    "description": "An area ordinance whose mapped area contains or crosses the plot."
+   },
+   "PolygonGeometry": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "const": "Polygon",
+      "title": "Type"
+     },
+     "coordinates": {
+      "items": {
+       "items": {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Coordinates"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "type",
+     "coordinates"
+    ],
+    "title": "PolygonGeometry"
+   },
+   "RoadCandidate": {
+    "properties": {
+     "road_id": {
+      "type": "integer",
+      "title": "Road Id"
+     },
+     "name_th": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name Th"
+     },
+     "row_width_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Row Width M"
+     },
+     "surface_width_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Surface Width M"
+     },
+     "distance_m": {
+      "type": "number",
+      "title": "Distance M"
+     },
+     "suggested_edge_indices": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Suggested Edge Indices"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "road_id",
+     "name_th",
+     "row_width_m",
+     "surface_width_m",
+     "distance_m",
+     "suggested_edge_indices"
+    ],
+    "title": "RoadCandidate"
+   },
+   "RoadSuggestRequest": {
+    "properties": {
+     "plot": {
+      "$ref": "#/components/schemas/PolygonGeometry"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "plot"
+    ],
+    "title": "RoadSuggestRequest"
+   },
+   "RoadSuggestResponse": {
+    "properties": {
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/RoadCandidate"
+      },
+      "type": "array",
+      "title": "Candidates"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "candidates",
+     "note"
+    ],
+    "title": "RoadSuggestResponse"
+   },
+   "RuleResult": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "zoning",
+       "use",
+       "density",
+       "open_space",
+       "setback",
+       "height",
+       "building_class",
+       "access",
+       "parking",
+       "environment",
+       "overlay"
+      ],
+      "title": "Category"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "source": {
+      "$ref": "#/components/schemas/Source"
+     },
+     "verification": {
+      "type": "string",
+      "enum": [
+       "verified",
+       "provisional",
+       "missing"
+      ],
+      "title": "Verification"
+     },
+     "applies": {
+      "type": "boolean",
+      "title": "Applies"
+     },
+     "conditions": {
+      "type": "string",
+      "title": "Conditions"
+     },
+     "calculation": {
+      "type": "string",
+      "title": "Calculation"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "result": {
+      "type": "string",
+      "title": "Result"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "category",
+     "title",
+     "source",
+     "verification",
+     "applies",
+     "conditions",
+     "calculation",
+     "result"
+    ],
+    "title": "RuleResult",
+    "description": "One evaluated regulation: where it comes from, when it applies, the\narithmetic, and the outcome."
+   },
+   "SiteInfo": {
+    "properties": {
+     "origin": {
+      "$ref": "#/components/schemas/LonLat"
+     },
+     "metric_crs": {
+      "type": "string",
+      "title": "Metric Crs"
+     },
+     "area_m2": {
+      "type": "number",
+      "title": "Area M2"
+     },
+     "area_rai": {
+      "type": "number",
+      "title": "Area Rai"
+     },
+     "perimeter_m": {
+      "type": "number",
+      "title": "Perimeter M"
+     },
+     "plot_local": {
+      "items": {
+       "items": {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Plot Local"
+     },
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/EdgeInfo"
+      },
+      "type": "array",
+      "title": "Edges"
+     },
+     "frontages": {
+      "items": {
+       "$ref": "#/components/schemas/FrontageInfo"
+      },
+      "type": "array",
+      "title": "Frontages"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "origin",
+     "metric_crs",
+     "area_m2",
+     "area_rai",
+     "perimeter_m",
+     "plot_local",
+     "edges",
+     "frontages"
+    ],
+    "title": "SiteInfo"
+   },
+   "Slice": {
+    "properties": {
+     "level": {
+      "type": "integer",
+      "title": "Level"
+     },
+     "z0": {
+      "type": "number",
+      "title": "Z0"
+     },
+     "z1": {
+      "type": "number",
+      "title": "Z1"
+     },
+     "polygons_local": {
+      "items": {
+       "items": {
+        "items": {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Polygons Local"
+     },
+     "area_m2": {
+      "type": "number",
+      "title": "Area M2"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "level",
+     "z0",
+     "z1",
+     "polygons_local",
+     "area_m2"
+    ],
+    "title": "Slice"
+   },
+   "Source": {
+    "properties": {
+     "instrument": {
+      "type": "string",
+      "title": "Instrument"
+     },
+     "clause": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clause"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "instrument"
+    ],
+    "title": "Source"
+   },
+   "StationInfo": {
+    "properties": {
+     "name_th": {
+      "type": "string",
+      "title": "Name Th"
+     },
+     "line": {
+      "type": "string",
+      "title": "Line"
+     },
+     "operational": {
+      "type": "boolean",
+      "title": "Operational"
+     },
+     "distance_m": {
+      "type": "number",
+      "title": "Distance M"
+     },
+     "geo": {
+      "$ref": "#/components/schemas/LonLat"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name_th",
+     "line",
+     "operational",
+     "distance_m",
+     "geo"
+    ],
+    "title": "StationInfo"
+   },
+   "StationTest": {
+    "properties": {
+     "nearest": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StationInfo"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "within_500m": {
+      "type": "boolean",
+      "title": "Within 500M"
+     },
+     "method": {
+      "type": "string",
+      "title": "Method"
+     },
+     "verification": {
+      "type": "string",
+      "enum": [
+       "verified",
+       "provisional",
+       "missing"
+      ],
+      "title": "Verification"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "nearest",
+     "within_500m",
+     "method",
+     "verification"
+    ],
+    "title": "StationTest"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "ZoneInfo": {
+    "properties": {
+     "plan_version": {
+      "type": "string",
+      "title": "Plan Version"
+     },
+     "plan_name": {
+      "type": "string",
+      "title": "Plan Name"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "subzone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subzone"
+     },
+     "name_en": {
+      "type": "string",
+      "title": "Name En"
+     },
+     "name_th": {
+      "type": "string",
+      "title": "Name Th"
+     },
+     "colour": {
+      "type": "string",
+      "title": "Colour"
+     },
+     "far": {
+      "type": "number",
+      "title": "Far"
+     },
+     "osr_pct": {
+      "type": "number",
+      "title": "Osr Pct"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "bma_gis",
+       "override"
+      ],
+      "title": "Source"
+     },
+     "rule_set": {
+      "type": "string",
+      "enum": [
+       "verified",
+       "provisional",
+       "missing"
+      ],
+      "title": "Rule Set"
+     },
+     "other_zones_touched": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Other Zones Touched"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "plan_version",
+     "plan_name",
+     "code",
+     "subzone",
+     "name_en",
+     "name_th",
+     "colour",
+     "far",
+     "osr_pct",
+     "source",
+     "rule_set"
+    ],
+    "title": "ZoneInfo"
+   },
+   "ZoneLookupResponse": {
+    "properties": {
+     "found": {
+      "type": "boolean",
+      "title": "Found"
+     },
+     "zone": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ZoneInfo"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "found"
+    ],
+    "title": "ZoneLookupResponse"
+   }
+  }
+ }
+}

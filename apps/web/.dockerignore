@@ -1,0 +1,10 @@
+node_modules
+.next
+test-results
+playwright-report
+screenshots
+e2e
+tests
+.impeccable
+*.tsbuildinfo
+.env*
