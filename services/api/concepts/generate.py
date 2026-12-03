@@ -17,7 +17,7 @@ from shapely.geometry import Polygon
 from core.crs import LocalFrame
 from core.geo_io import geojson_geo, multipolygon_local
 from core.schemas import Concept, Floor
-from geometry.envelope import EnvelopeGeometry
+from geometry.envelope import EnvelopeGeometry, footprint_region
 from geometry.shapes import (
     compact_rectangle,
     frontage_angle,
@@ -130,6 +130,17 @@ def _attempt(ctx: Context, spec: ClassSpec, env: EnvelopeGeometry, shape: Polygo
         if not stack:
             return None
         plates = _assign_uses(ctx, stack)
+        # Parking floors need 3 m of open space to neighbouring land (BMA-O
+        # cl. 95-96). Where the class allows less, move the whole building in so
+        # that no storey overhangs the parking floor.
+        if not site.boundary_lines.is_empty and any(
+            p.use == "parking"
+            and p.geom.distance(site.boundary_lines) < bc.PARKING_FLOOR_BOUNDARY_M - 1e-6
+            for p in plates
+        ):
+            shape = largest(shape.intersection(footprint_region(
+                site, spec.tiers[0].road_setbacks, bc.PARKING_FLOOR_BOUNDARY_M)))
+            continue
         prog = program_of(ctx, plates)
         # Parking floors excluded from FAR: allow more floor area, up to the cap on
         # total floor area, until the counted area reaches the FAR limit.

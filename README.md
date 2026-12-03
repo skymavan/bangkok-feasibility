@@ -106,22 +106,33 @@ Limits worth knowing: the server publishes no licence for these layers (a real d
 Sources and clause numbers are in `docs/research/` and in each rule the API returns.
 
 - **Bangkok Comprehensive Plan B.E. 2556**: FAR and OSR per zone; multi-unit residential size tiers (ย.4: up to 2,000 m² anywhere; up to 10,000 m² on a road of at least 10 m or within 500 m of a station); clause 36 frontage test; clause 37 station distance; 50% of open space permeable and planted.
-- **Ministerial Regulation No. 55**: road setback by road width (clause 41); height ≤ 2 × distance to the far side of the road (clause 44); wider road governs on a corner plot (clauses 45–46); boundary setbacks for walls with openings (clause 50).
+- **Ministerial Regulation No. 55**: road setback by road width (clause 41); height ≤ 2 × distance to the far side of the road (clause 44); on two roads, the wider one governs only within the 60 m conditions (clauses 45–46); boundary setbacks for walls with openings (clause 50).
 - **Ministerial Regulation No. 33**: high-rise and extra-large thresholds; 12 m frontage on a 10 m road; 6 m setbacks; FAR ≤ 10; 30% open space.
-- **BMA Ordinance on Building Control B.E. 2544**: 30% of the plot open for residential (clause 52); clear space around the building (clause 55); parking (clauses 83–85).
+- **BMA Ordinance on Building Control B.E. 2544**: 30% of the plot open for residential (clause 52); clear space around the building (clause 55); parking (clauses 83–85); a 6 m access road for 15 or more parking spaces (clause 90); 3 m of open space beside a parking floor (clauses 95–96).
 - **EIA notification B.E. 2566**: 80 units or 4,000 m² flagged.
 
 ### Calls made where the texts are unclear
 
 - Where Regulation 55 and the BMA Ordinance differ, the stricter applies by default (switchable). The Act makes the ordinance a supplement, but one practitioner source says Bangkok follows the ordinance.
 - Parking floors count toward FAR, as the texts read (switchable).
-- With two roads, the wider one sets the height limit; the 60 m conditions are checked per concept.
+- With two roads, the wider one sets the height limit only when the 60 m conditions hold (corner plot: 60 m along the narrower road; through plot: roads within 60 m and 60 m along the wider road). Otherwise both roads' limits are applied, which is never looser than the "nearest road" wording of clause 44. A building kept within 60 m on a longer plot could use the wider road alone; that is not modelled.
+- Height is measured to the top slab. Parapets and rooftop rooms, which the 2:1 rule counts, are not modelled.
 - The station test measures to the station's map point; the plan measures from the platform edge, which the data lacks. Results near 500 m are flagged.
 - Every façade is assumed to have openings.
 
 ### Not evaluated
 
-Area-specific ordinances (riverside, conservation areas, 15 m strips along 37 main roads), airport height surfaces, waterway setbacks, planned road-widening lines, FAR bonuses, corner chamfers, and the continuity of road width to a connecting road (assumed, user can confirm). Each appears in the output as *missing* or *provisional* rather than silently passing.
+Each of these appears in the output's rule list as *not evaluated* (or as a provisional assumption) rather than silently passing:
+
+- area-specific ordinances (riverside, conservation areas, 15 m strips along 37 main roads): the plot is tested against the map and flagged, but the restriction is not applied to the envelope;
+- airport height surfaces, waterway setbacks, planned road-widening lines, FAR bonuses;
+- the 4 m chamfer at a corner of two public roads;
+- the 12 m clear strip from the road to a high-rise, and the "on a public way" façade test with the front open space it triggers;
+- height measured from a road of 80 m or more nearby (a relaxation);
+- the EIA trigger for a high-rise beside a listed river;
+- the continuity of the road's width to a connecting road (assumed; the user can confirm it).
+
+The web app treats every marked road as public; the API accepts a private road.
 
 ## Deployment
 

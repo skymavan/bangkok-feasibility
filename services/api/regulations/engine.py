@@ -38,6 +38,7 @@ from geometry.envelope import (
     Tier,
     build_envelope,
     envelope_mesh,
+    footprint_region,
     height_plane_mesh,
     setback_zones,
 )
@@ -57,6 +58,7 @@ from .plan_2556 import (
     ZoneRules,
     road_tier,
 )
+from .roads import height_roads
 
 MID_CAP_M = bc.HIGH_RISE_M - 0.01  # roof deck must stay under 23.00 m
 HOUSE_CAP_M = bc.SMALL_BUILDING_M
@@ -381,8 +383,12 @@ def _classes(ctx: Context, rules: ZoneRules | None) -> None:
 # ------------------------------------------------------------------- response
 
 
-def _site_info(site: Site, frame: LocalFrame) -> SiteInfo:
-    gov = site.governing_frontage
+def _site_info(site: Site, frame: LocalFrame, governing: frozenset[int] | None = None
+               ) -> SiteInfo:
+    """``governing``: indices of the roads whose height limit applies."""
+    if governing is None:
+        gov = site.governing_frontage
+        governing = frozenset({gov.index}) if gov else frozenset()
     return SiteInfo(
         origin=LonLat(lon=frame.origin_lon, lat=frame.origin_lat),
         metric_crs="EPSG:32647",
@@ -400,7 +406,7 @@ def _site_info(site: Site, frame: LocalFrame) -> SiteInfo:
             FrontageInfo(
                 index=f.index, road_name=f.name, road_width_m=f.width,
                 width_source=f.width_source, length_m=round(f.length, 2),
-                is_governing=gov is not None and gov.index == f.index,
+                is_governing=f.index in governing,
                 line_local=[p for g in getattr(f.line, "geoms", [f.line])
                             for p in line_local(g, frame)],
                 far_side_local=[p for g in getattr(f.far_line, "geoms", [f.far_line])
@@ -415,7 +421,8 @@ def _site_info(site: Site, frame: LocalFrame) -> SiteInfo:
 
 def _envelope(ctx: Context, spec: ClassSpec, frame: LocalFrame) -> Envelope:
     site = ctx.site
-    env = build_envelope(site, spec.tiers, spec.height_cap)
+    env = build_envelope(site, spec.tiers, spec.height_cap,
+                         ctx.height_roads.far_line if ctx.height_roads else None)
     ctx.envelopes[spec.id] = env
     from shapely.geometry import Polygon as _Polygon
 
@@ -628,16 +635,28 @@ def _rules(ctx: Context, zone: ZoneInfo, rules: ZoneRules | None, station: Stati
                         f"{2 * (gov.width + s0):.1f} m, rising 2 m for every metre further back.",
             value=round(2 * (gov.width + s0), 2), unit="m",
             result=f"{2 * (gov.width + s0):.1f} m at the building line, +2 m per metre of depth")
-        if len([f for f in site.frontages if f.is_public]) > 1:
+        hr = ctx.height_roads
+        if hr and len(site.public_frontages) > 1:
+            if hr.both:
+                outcome = "Both roads limit the height: " + hr.describe()
+                extra = (" A building kept within 60 m could be measured from the wider road "
+                         "alone; the tool does not model that and applies both limits, which "
+                         "is never looser than clause 44.")
+            else:
+                outcome = f"The wider road alone sets the height limit: {hr.describe()}"
+                extra = ""
             add(id="height.two_roads", category="height", title="Plot on two roads",
                 source=bc.mr55("45–46"), verification="provisional", applies=True,
-                conditions="Corner or through plot: the wider road sets the height limit if the "
-                           "roads are no more than 60 m apart (through plot) and the building is "
-                           "no longer than 60 m along the narrower road (corner plot).",
-                calculation=f"Road {gov.index + 1} ({gov.width:g} m) is the wider road and "
-                            "governs the height plane. The 60 m conditions are checked per "
-                            "concept.",
-                result=f"Height measured from road {gov.index + 1}")
+                conditions="The wider of two unequal roads may set the height limit for the "
+                           "whole building if, on a corner plot, the building is no longer "
+                           "than 60 m along the narrower road (cl. 46), or, on a through plot, "
+                           "the roads are no more than 60 m apart and the building is no wider "
+                           "than 60 m along the wider road (cl. 45). Otherwise clause 44 "
+                           "applies: each point is limited by its nearest public road.",
+                calculation=f"Measured on the buildable area: {hr.reason}." + extra
+                            + " The BMA Ordinance has no such clause; that MR 55 applies in "
+                              "Bangkok is the tool's reading.",
+                result=outcome)
     else:
         add(id="height.road_plane", category="height", title="Height limit from the road",
             source=bc.mr55("44"), verification="missing", applies=False,
@@ -726,6 +745,76 @@ def _rules(ctx: Context, zone: ZoneInfo, rules: ZoneRules | None, station: Stati
             conditions="Zone-wide cap, road level to the top of the wall of the highest storey.",
             calculation=f"{rules.plan_height_cap_m:g} m", value=rules.plan_height_cap_m,
             unit="m", result=f"No building over {rules.plan_height_cap_m:g} m")
+
+    if condo:
+        add(id="setback.parking_floor", category="setback",
+            title="Parking floors: open space to neighbouring land",
+            source=bc.bmao("95 (1), 96"), verification="provisional", applies=True,
+            conditions="An above-ground parking floor ventilated through openings needs "
+                       f"{bc.PARKING_FLOOR_BOUNDARY_M:g} m of open space to adjacent land; a "
+                       "wall closer than that must be a fire wall with no openings. The road "
+                       "setback counts as that space on the road side (cl. 97).",
+            calculation="The tool assumes openings on every façade, so a concept with parking "
+                        f"floors keeps {bc.PARKING_FLOOR_BOUNDARY_M:g} m from side and rear "
+                        "boundaries. A blank fire wall nearer the boundary is not modelled.",
+            value=bc.PARKING_FLOOR_BOUNDARY_M, unit="m",
+            result=f"Parking floors at least {bc.PARKING_FLOOR_BOUNDARY_M:g} m from "
+                   "neighbouring land")
+        widest = max((f.width for f in site.public_frontages), default=None)
+        add(id="access.parking_road", category="access",
+            title=f"Access road for {bc.PARKING_ACCESS_SPACES} or more parking spaces",
+            source=bc.bmao("90"), verification="provisional", applies=True,
+            conditions=f"With {bc.PARKING_ACCESS_SPACES} or more parking spaces, the entrance "
+                       f"must join a public way at least {bc.PARKING_ACCESS_ROAD_M:g} m wide "
+                       "that continues to a wider one.",
+            calculation=("No public road is marked." if widest is None else
+                         f"The widest public road marked is {widest:g} m. That it continues "
+                         "to a wider road is assumed, like the road's width."),
+            result="Checked per concept against its number of parking spaces")
+        add(id="access.clear_strip", category="access",
+            title="Clear 12 m strip from the road to a high-rise",
+            source=bc.mr33("2"), verification="missing", applies=False,
+            conditions="A high-rise or extra-large building needs the plot to stay at least "
+                       "12 m wide, and clear, from its road frontage to the building.",
+            calculation="Not evaluated: the tool checks the 12 m frontage but not the width "
+                        "of the plot between the road and the building.",
+            result="Check on the site layout")
+        add(id="environment.eia_riverside", category="environment",
+            title="Environmental impact assessment beside a river",
+            source=Source(instrument="MNRE notification on EIA projects B.E. 2566",
+                          clause="Annex 4 item 27", url=bc.EIA_URL),
+            verification="missing", applies=False,
+            conditions="A high-rise or extra-large building next to a listed river needs an "
+                       "EIA whatever its number of units.",
+            calculation="Not evaluated: the tool does not hold the list of rivers.",
+            result="Check separately for a riverside plot")
+    add(id="access.on_public_way", category="access",
+        title="Building counted as on a public way",
+        source=bc.bmao("52 (6), 53"), verification="missing", applies=False,
+        conditions="A building is 'on a public way' only if the façade facing it is longer "
+                   "than 1/8 of the building's perimeter and within 20 m of it. Otherwise it "
+                   "needs front open space (6 m up to 3 storeys, 12 m above) along 1/6 of its "
+                   "perimeter, joined to the road by a 6 m internal road.",
+        calculation="Not evaluated: it depends on the building's façades, which a massing "
+                    "concept does not fix.",
+        result="Check in design")
+    add(id="setback.corner_chamfer", category="setback",
+        title="Chamfer at a corner of two public roads",
+        source=bc.mr55("5"), verification="missing", applies=False,
+        conditions="At a corner of two public roads meeting at less than 135°, nothing may "
+                   "be built inside a 4 m chamfer (BMA Ordinance cl. 51: roads 3–8 m wide).",
+        calculation="Not evaluated. On a corner plot the road setbacks usually keep the "
+                    "building clear of the chamfer, but the tool does not test it.",
+        result="Check on a corner plot")
+    add(id="height.wide_road_nearby", category="height",
+        title="Height measured from a road of 80 m or more nearby",
+        source=bc.bmao("49 para. 2"), verification="missing", applies=False,
+        conditions="A building on, or within 100 m of, a public road at least 80 m wide, "
+                   "with access at least 12 m wide to it, may measure its height limit from "
+                   "that road.",
+        calculation="Not evaluated. This is a relaxation, so leaving it out keeps the "
+                    "envelope on the cautious side.",
+        result="Not used; the marked road sets the limit")
 
     ov = ctx.overlays
     ord_src = Source(instrument="BMA area ordinances (GIS layer, 147 mapped areas)", clause=None,
@@ -861,6 +950,13 @@ def analyze(req: AnalyzeRequest, store: DataStore) -> AnalyzeResponse:
         _limits_house(ctx)
     _classes(ctx, rules)
 
+    # Which road(s) limit the height: decided once, on the largest buildable
+    # region (the low-rise one), so it is the cautious choice for every class.
+    low = ctx.classes["low"].tiers[0]
+    ctx.height_roads = height_roads(
+        site, footprint_region(site, low.road_setbacks, low.boundary_setback))
+    site_info = _site_info(site, frame, ctx.height_roads.indices)
+
     for f in site.frontages:
         if not f.is_public:
             warnings.append(f"Road {f.index + 1} is marked as not public; it cannot support the "
@@ -882,7 +978,11 @@ def analyze(req: AnalyzeRequest, store: DataStore) -> AnalyzeResponse:
     plane = None
     if gov is not None:
         cap = max(12.0, min(max(e.peak_height_m for e in envelopes) + 6.0, 120.0))
-        hp = height_plane_mesh(site, ctx.envelopes["low"].field, frame.ox, frame.oy, cap)
+        from shapely.ops import unary_union as _union
+
+        hp = height_plane_mesh(
+            site, ctx.envelopes["low"].field, frame.ox, frame.oy, cap,
+            _union([f.road_surface for f in ctx.height_roads.frontages]))
         if hp:
             plane = Mesh(positions=hp[0], indices=hp[1])
     from shapely.ops import unary_union

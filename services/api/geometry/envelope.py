@@ -68,7 +68,9 @@ def setback_zones(site: Site, road_setbacks: tuple[float, ...], boundary_setback
 
 
 class HeightField:
-    """h(p) = 2 x distance to the far side of the governing road (uncapped)."""
+    """h(p) = 2 x distance to the far side of the road that limits the height
+    (uncapped). ``far_line`` may hold the far sides of two roads, in which case
+    the nearer one limits each point."""
 
     def __init__(self, far_line: BaseGeometry | None) -> None:
         self.far_line = far_line if far_line is not None and not far_line.is_empty else None
@@ -166,14 +168,18 @@ class EnvelopeGeometry:
         return vol
 
 
-def build_envelope(site: Site, tiers: tuple[Tier, ...], height_cap: float | None
-                   ) -> EnvelopeGeometry:
-    gov = site.governing_frontage
+def build_envelope(site: Site, tiers: tuple[Tier, ...], height_cap: float | None,
+                   height_lines: BaseGeometry | None = None) -> EnvelopeGeometry:
+    """``height_lines``: far-side boundaries of the road(s) that limit the height
+    (see regulations/roads.py). Left out, the widest public road is used."""
+    if height_lines is None:
+        gov = site.governing_frontage
+        height_lines = gov.far_line if gov else None
     regions = tuple(footprint_region(site, t.road_setbacks, t.boundary_setback) for t in tiers)
     return EnvelopeGeometry(
         tiers=tiers,
         regions=regions,
-        field=HeightField(gov.far_line if gov else None),
+        field=HeightField(height_lines),
         height_cap=height_cap,
     )
 
@@ -268,13 +274,18 @@ def envelope_mesh(env: EnvelopeGeometry, ox: float, oy: float, band: float = 3.0
     return [round(v, 3) for v in mb.pos], mb.idx
 
 
-def height_plane_mesh(site: Site, field: HeightField, ox: float, oy: float, cap: float
+def height_plane_mesh(site: Site, field: HeightField, ox: float, oy: float, cap: float,
+                      road_surfaces: BaseGeometry | None = None
                       ) -> tuple[list[float], list[int]] | None:
-    """The road height-limit surface over the plot and the road in front of it."""
-    gov = site.governing_frontage
-    if gov is None or not field.defined:
+    """The road height-limit surface over the plot and the road(s) that set it."""
+    if not field.defined:
         return None
-    area = clean(site.plot.union(gov.road_surface))
+    if road_surfaces is None:
+        gov = site.governing_frontage
+        if gov is None:
+            return None
+        road_surfaces = gov.road_surface
+    area = clean(site.plot.union(road_surfaces))
     mb = MeshBuilder()
     levels = list(np.arange(0.0, cap, max(3.0, cap / 30.0))) + [cap]
     prev = area

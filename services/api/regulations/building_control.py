@@ -69,6 +69,9 @@ EIA_UNITS = 80  # MNRE notification B.E. 2566, annex 4 item 31
 EIA_USABLE_M2 = 4_000.0
 MIN_FLOOR_TO_FLOOR_M = 2.6  # MR 55 cl. 22
 CORNER_MAX_LENGTH_M = 60.0  # MR 55 cl. 45-46
+PARKING_FLOOR_BOUNDARY_M = 3.0  # BMA-O cl. 95 (1), 96: open space beside a parking floor
+PARKING_ACCESS_SPACES = 15  # BMA-O cl. 90
+PARKING_ACCESS_ROAD_M = 6.0
 
 # Planning assumptions (not law), surfaced to the user as provisional.
 PARKING_GROSS_M2_PER_SPACE = 30.0
@@ -173,3 +176,43 @@ def open_space_required(plot_area: float, total_floor_area: float, osr_pct: floa
     """max(30 % of the plot, OSR x floor area). The plan's OSR is a share of the
     floor area built and may not fall below the building-control minimum."""
     return max(RESIDENTIAL_OPEN_SPACE_SHARE * plot_area, osr_pct / 100.0 * total_floor_area)
+
+
+@dataclass(frozen=True)
+class RoadHeightBasis:
+    both: bool  # True: every public road's 2:1 limit applies
+    reason: str
+
+
+def road_height_basis(relation: str, *, wider_m: float, narrower_m: float,
+                      extent_along_narrower_m: float, extent_along_wider_m: float,
+                      separation_m: float) -> RoadHeightBasis:
+    """MR 55 cl. 44-46. Clause 44 limits each point by the nearest public road.
+    Clauses 45 (through plot) and 46 (corner plot) let the wider of two unequal
+    roads govern the whole building, within 60 m limits. Where they do not
+    apply the tool uses both roads' limits, which is never looser than cl. 44.
+    """
+    lim = CORNER_MAX_LENGTH_M
+    if abs(wider_m - narrower_m) < 1e-9:
+        return RoadHeightBasis(True, (
+            f"the two roads are the same width ({wider_m:g} m); clauses 45-46 cover roads "
+            "of unequal width, so each road limits the height"))
+    if relation == "through":
+        if separation_m > lim + 1e-6:
+            return RoadHeightBasis(True, (
+                f"the two roads are {separation_m:.1f} m apart, more than the {lim:g} m "
+                "within which the wider road may govern a through plot (cl. 45)"))
+        if extent_along_wider_m > lim + 1e-6:
+            return RoadHeightBasis(True, (
+                f"{extent_along_wider_m:.1f} m along the wider road, more than the "
+                f"{lim:g} m within which it may govern a through plot (cl. 45)"))
+        return RoadHeightBasis(False, (
+            f"through plot: roads {separation_m:.1f} m apart and {extent_along_wider_m:.1f} m "
+            f"along the wider road, both within {lim:g} m (cl. 45)"))
+    if extent_along_narrower_m > lim + 1e-6:
+        return RoadHeightBasis(True, (
+            f"{extent_along_narrower_m:.1f} m along the narrower road, more than the "
+            f"{lim:g} m within which the wider road may govern a corner plot (cl. 46)"))
+    return RoadHeightBasis(False, (
+        f"corner plot: {extent_along_narrower_m:.1f} m along the narrower road, within "
+        f"{lim:g} m (cl. 46)"))

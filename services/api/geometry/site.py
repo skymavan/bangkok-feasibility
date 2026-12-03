@@ -78,10 +78,39 @@ class Site:
     def governing_frontage(self) -> RoadFrontage | None:
         """The road that sets the height limit: the widest public road the plot
         faces (MR 55 cl. 45-46: with two roads the wider one governs)."""
-        public = [f for f in self.frontages if f.is_public]
+        public = self.public_frontages
         if not public:
             return None
         return max(public, key=lambda f: (f.width, f.length))
+
+    @property
+    def public_frontages(self) -> tuple[RoadFrontage, ...]:
+        return tuple(f for f in self.frontages if f.is_public)
+
+    def two_road_relation(self) -> str | None:
+        """'corner' when the two public roads' edges meet at a plot corner,
+        'through' when they do not (the roads flank the plot)."""
+        public = self.public_frontages
+        if len(public) < 2:
+            return None
+        n = len(self.edges)
+        a, b = set(public[0].edge_indices), set(public[1].edge_indices)
+        touching = any((i + 1) % n in b or (i - 1) % n in b for i in a)
+        return "corner" if touching else "through"
+
+    def road_separation_m(self) -> float:
+        """Largest distance from one public road's frontage to the other road's
+        boundary; the cautious figure for 'distance between the two roads'."""
+        public = self.public_frontages
+        if len(public) < 2:
+            return 0.0
+
+        def reach(x: RoadFrontage, y: RoadFrontage) -> float:
+            pts = shapely.points(shapely.get_coordinates(shapely.segmentize(x.line, 1.0)))
+            # y's boundary is its (extended) centreline moved half a width towards the plot
+            return float(shapely.distance(pts, y.centre_line).max()) - y.width / 2
+
+        return max(reach(public[0], public[1]), reach(public[1], public[0]))
 
 
 def _signed_area(ring: list[tuple[float, float]]) -> float:

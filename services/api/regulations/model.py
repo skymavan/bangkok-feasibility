@@ -11,6 +11,7 @@ from geometry.site import Site
 
 from .building_control import RoadSetback, open_space_required
 from .plan_2556 import ZoneRules
+from .roads import HeightRoads
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,8 @@ class Context:
     high_rise_reason: str = ""
     overlays: list | None = None  # OverlayHit items; None = layer unavailable
     classes: dict[str, ClassSpec] = field(default_factory=dict)
+    # Which road(s) limit the height, decided on the largest buildable region.
+    height_roads: HeightRoads | None = None
     envelopes: dict[str, EnvelopeGeometry] = field(default_factory=dict)
 
     def open_space_required(self, total_floor_area: float) -> float:

@@ -16,10 +16,10 @@ from shapely.ops import unary_union
 
 from core.schemas import CheckItem, ConceptMetrics, Source
 from geometry.envelope import HEIGHT_RATIO
-from geometry.shapes import frontage_angle
 from regulations import building_control as bc
 from regulations.model import Context
 from regulations.plan_2556 import PERMEABLE_SHARE_OF_OPEN_SPACE, PLAN_NAME, PLAN_URL
+from regulations.roads import height_roads
 
 DIST_TOL = 0.02  # metres
 AREA_TOL = 0.5  # square metres
@@ -91,12 +91,6 @@ def program_of(ctx: Context, plates: list[Plate]) -> Program:
 
 def _plan(clause: str) -> Source:
     return Source(instrument=PLAN_NAME, clause=clause, url=PLAN_URL)
-
-
-def _extent_along(poly: Polygon, angle_deg: float) -> float:
-    ux, uy = math.cos(math.radians(angle_deg)), math.sin(math.radians(angle_deg))
-    proj = [x * ux + y * uy for x, y in poly.exterior.coords]
-    return max(proj) - min(proj)
 
 
 def validate(ctx: Context, plates: list[Plate]) -> tuple[ConceptMetrics, list[CheckItem], bool]:
@@ -210,11 +204,14 @@ def validate(ctx: Context, plates: list[Plate]) -> tuple[ConceptMetrics, list[Ch
             "Assumes openings on every façade.")
 
     # 7. road height limit
+    # Which road(s) apply is decided from the building itself (cl. 45-46 are
+    # conditions on the building's size), not taken from the envelope.
+    hr = height_roads(site, footprint)
     gov = site.governing_frontage
-    if gov and plates:
+    if gov and plates and hr.far_line is not None:
         worst_margin, worst_level = math.inf, 0
         for p in plates:
-            limit = HEIGHT_RATIO * p.geom.distance(gov.far_line)
+            limit = HEIGHT_RATIO * p.geom.distance(hr.far_line)
             if limit - p.z1 < worst_margin:
                 worst_margin, worst_level = limit - p.z1, p.level
         wp = plates[worst_level - 1]
@@ -224,7 +221,8 @@ def validate(ctx: Context, plates: list[Plate]) -> tuple[ConceptMetrics, list[Ch
             f"≤ {wp.z1 + worst_margin:.2f} m at its nearest point to the road",
             bc.mr55("44"), "verified",
             f"Tightest storey has {worst_margin:.2f} m to spare. Measured to the far side of "
-            f"road {gov.index + 1} ({gov.width:g} m).")
+            f"{hr.describe()}. Height is taken to the top slab: parapets and rooftop rooms, "
+            "which the rule counts, are not modelled.")
     else:
         add("height.road_plane", "Height limit from the road (2 : 1)", "not_checked",
             "—", "needs a road frontage", bc.mr55("44"), "missing")
@@ -270,15 +268,35 @@ def validate(ctx: Context, plates: list[Plate]) -> tuple[ConceptMetrics, list[Ch
 
     # 10. two roads
     if gov and len(public) > 1 and plates:
-        narrow = min(public, key=lambda f: f.width)
-        length = _extent_along(plates[0].geom, frontage_angle(narrow.line))
-        add("height.two_roads", "Building length along the narrower road",
-            "pass" if length <= bc.CORNER_MAX_LENGTH_M + DIST_TOL else "warning",
-            f"{length:.1f} m", f"≤ {bc.CORNER_MAX_LENGTH_M:g} m", bc.mr55("46"), "provisional",
-            "Condition for measuring height from the wider road.")
+        add("height.two_roads", "Two roads: which sets the height limit",
+            "info" if hr.both else "pass",
+            "both roads apply" if hr.both else "the wider road alone",
+            f"wider road alone only within {bc.CORNER_MAX_LENGTH_M:g} m (cl. 45–46)",
+            bc.mr55("45–46"), "provisional",
+            f"Measured on this building: {hr.reason}. The 2 : 1 check above uses "
+            f"{hr.describe()}.")
 
     # 11. parking, EIA
     if condo:
+        parking_plates = [p for p in plates if p.use == "parking"]
+        if parking_plates and not site.boundary_lines.is_empty:
+            d = min(p.geom.distance(site.boundary_lines) for p in parking_plates)
+            add("setback.parking_floor", "Parking floors: open space to neighbouring land",
+                "pass" if d + DIST_TOL >= bc.PARKING_FLOOR_BOUNDARY_M else "fail",
+                f"{d:.2f} m", f"≥ {bc.PARKING_FLOOR_BOUNDARY_M:.2f} m", bc.bmao("95 (1), 96"),
+                "provisional",
+                "For a parking floor ventilated through openings. A blank fire wall closer "
+                "to the boundary is the alternative and is not modelled.")
+        spaces = max(prog.parking_required, prog.parking_provided)
+        widest = max((f.width for f in public), default=0.0)
+        needs_road = spaces >= bc.PARKING_ACCESS_SPACES
+        add("access.parking_road", "Access road for the car park",
+            "pass" if not needs_road or widest + 1e-9 >= bc.PARKING_ACCESS_ROAD_M else "fail",
+            f"{spaces} spaces on a {widest:g} m road" if needs_road
+            else f"{spaces} spaces (rule starts at {bc.PARKING_ACCESS_SPACES})",
+            f"road ≥ {bc.PARKING_ACCESS_ROAD_M:g} m for {bc.PARKING_ACCESS_SPACES} or more "
+            "spaces", bc.bmao("90"), "provisional",
+            "The road must also continue to a wider one, which is assumed.")
         short = prog.parking_required - prog.parking_provided
         add("parking.requirement", "Car parking",
             "pass" if short <= 0 else "warning",

@@ -92,3 +92,29 @@ def test_clause_36_tiers():
     t = road_tier(30)
     assert (t.min_frontage_m, t.max_depth_m) == (30, 500)
     assert road_tier(16).min_frontage_m == 16
+
+
+# ------------------------------------------------- two roads, MR 55 cl. 44-46
+
+
+def basis(relation, **kw):
+    args = {"wider_m": 16.0, "narrower_m": 6.0, "extent_along_narrower_m": 40.0,
+            "extent_along_wider_m": 40.0, "separation_m": 40.0}
+    return bc.road_height_basis(relation, **{**args, **kw})
+
+
+def test_corner_plot_wider_road_governs_up_to_60_m_along_the_narrower():
+    assert not basis("corner", extent_along_narrower_m=60.0).both
+    long = basis("corner", extent_along_narrower_m=60.5)
+    assert long.both and "60" in long.reason
+
+
+def test_through_plot_needs_roads_within_60_m_and_a_building_within_60_m():
+    assert not basis("through", separation_m=60.0, extent_along_wider_m=60.0).both
+    assert basis("through", separation_m=61.0).both
+    assert basis("through", extent_along_wider_m=61.0).both
+
+
+def test_roads_of_equal_width_get_no_wider_road_benefit():
+    assert basis("corner", wider_m=8.0, narrower_m=8.0).both
+    assert basis("through", wider_m=8.0, narrower_m=8.0).both

@@ -122,11 +122,26 @@ export function conceptsStatus(concepts: readonly Pick<Concept, "passes">[]): {
   return { passing, total, text };
 }
 
-/** "14 applied · 6 not applicable". */
-export function ruleCountsText(rules: readonly { applies: boolean }[]): string {
+interface RuleFlags {
+  applies: boolean;
+  verification: string;
+}
+
+/** A rule the tool could not evaluate, as opposed to one that does not apply here. */
+export function isNotEvaluated(rule: RuleFlags): boolean {
+  return !rule.applies && rule.verification === "missing";
+}
+
+/** "14 applied · 4 not applicable · 7 not evaluated". */
+export function ruleCountsText(rules: readonly RuleFlags[]): string {
   const applied = rules.filter((r) => r.applies).length;
-  const rest = rules.length - applied;
-  return [applied ? `${applied} applied` : "", rest ? `${rest} not applicable` : ""]
+  const notEvaluated = rules.filter(isNotEvaluated).length;
+  const notApplicable = rules.length - applied - notEvaluated;
+  return [
+    applied ? `${applied} applied` : "",
+    notApplicable ? `${notApplicable} not applicable` : "",
+    notEvaluated ? `${notEvaluated} not evaluated` : "",
+  ]
     .filter(Boolean)
     .join(" · ");
 }

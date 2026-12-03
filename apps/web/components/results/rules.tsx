@@ -10,7 +10,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import type { RuleCategory, RuleResult } from "@/lib/api/types";
-import { ruleCountsText } from "@/lib/checklist";
+import { isNotEvaluated, ruleCountsText } from "@/lib/checklist";
 import { SECTION_ID } from "@/lib/jump";
 import { useAppStore } from "@/lib/store";
 import { formatCompact } from "@/lib/units";
@@ -70,7 +70,7 @@ function RuleRow({ rule }: { rule: RuleResult }) {
             {rule.title}
             {!rule.applies ? (
               <span className="rounded bg-muted px-1 py-0.5 text-[11px] font-medium text-muted-foreground">
-                does not apply
+                {isNotEvaluated(rule) ? "not evaluated" : "does not apply"}
               </span>
             ) : null}
           </span>

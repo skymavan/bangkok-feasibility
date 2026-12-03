@@ -5,7 +5,7 @@ import math
 
 import numpy as np
 import pytest
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, MultiLineString, Polygon
 
 from core.crs import lonlat_to_metric
 from regulations.engine import analyze
@@ -87,8 +87,10 @@ def test_random_plots_keep_every_invariant(store, seed):
             assert max(e.mesh.indices) < len(e.mesh.positions) // 3
             assert all(math.isfinite(v) for v in e.mesh.positions)
 
-    gov = next((f for f in r.site.frontages if f.is_governing), None)
-    far_line = LineString(np.array(gov.far_side_local) + (ox, oy)) if gov else None
+    # every road whose limit applies (both, when the 60 m conditions fail)
+    lines = [LineString(np.array(f.far_side_local) + (ox, oy))
+             for f in r.site.frontages if f.is_governing]
+    far_line = MultiLineString(lines) if lines else None
     for c in r.concepts:
         m = c.metrics
         assert all(math.isfinite(v) for v in m.model_dump().values())

@@ -58,6 +58,16 @@ def frontage_angle(line: BaseGeometry) -> float:
     return ang
 
 
+def extent_along(geom: BaseGeometry, angle_deg: float) -> float:
+    """Length of ``geom`` measured along a direction (degrees, 0 = east)."""
+    if geom is None or geom.is_empty:
+        return 0.0
+    xy = shapely.get_coordinates(geom)
+    proj = xy[:, 0] * math.cos(math.radians(angle_deg)) + xy[:, 1] * math.sin(
+        math.radians(angle_deg))
+    return float(proj.max() - proj.min())
+
+
 def longest_edge_angle(poly: Polygon) -> float:
     return frontage_angle(poly.exterior)
 

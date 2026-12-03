@@ -366,3 +366,141 @@ def test_concept_labels_describe_what_is_built():
     assert by_id["max-yield"].name == "Full-footprint mid-rise"
     # The walk-up is bounded by 9 m, not by a storey count.
     assert by_id["walk-up"].strategy == "Up to 9 m, 2 m setbacks"
+
+
+# ------------------------------------------- coverage-audit fixes (2026-12-03)
+
+LONG_CORNER = rect_ring(80, 40)  # 80 m along edge 0 (south), 40 m along edge 1 (east)
+
+
+def check(concept_or_list, rid):
+    items = getattr(concept_or_list, "checklist", concept_or_list)
+    return next(k for k in items if k.rule_id == rid)
+
+
+def context_of(req, store, monkeypatch):
+    """The engine's Context for a request, to drive the validator directly."""
+    from regulations import engine
+
+    seen = {}
+    real = engine.generate_concepts
+
+    def spy(ctx, frame, *a, **kw):
+        seen["ctx"] = ctx
+        return real(ctx, frame, *a, **kw)
+
+    monkeypatch.setattr(engine, "generate_concepts", spy)
+    analyze(req, store)
+    return seen["ctx"]
+
+
+def test_long_corner_plot_is_limited_by_both_roads(store):
+    # 6 m road along the 80 m side, 16 m road along the 40 m side. The buildable
+    # region runs 75 m along the narrower road: more than the 60 m within which
+    # MR 55 cl. 46 lets the wider road govern, so both limits apply.
+    r = analyze(make_request(LONG_CORNER, road_width=6.0, second=((1,), 16.0)), store)
+    assert sorted(f.index for f in r.site.frontages if f.is_governing) == [0, 1]
+    mid = env_of(r, "mid")
+    assert mid.footprint_area_m2 == pytest.approx(75 * 34, abs=0.1)
+    # 6 m road, building line 3 m in: limit 2 x (6 + 3) = 18 m, rising 2:1 to the
+    # 22.99 m cap. Missing wedge = 75 x 4.99^2 / 4 = 466.9 m3.
+    assert mid.volume_m3 == pytest.approx(75 * 34 * 22.99 - 466.9, abs=15)
+    assert mid.slices[-1].area_m2 < mid.slices[0].area_m2 - 100
+    two = rule(r, "height.two_roads")
+    assert two.verification == "provisional" and "both" in two.result.lower()
+    assert r.concepts and all(c.passes for c in r.concepts)
+
+
+def test_short_corner_plot_keeps_the_wider_road_only(store):
+    r = analyze(make_request(RING, road_width=6.0, second=((1,), 16.0)), store)
+    mid = env_of(r, "mid")
+    # a full prism: the 16 m road allows 2 x (16 + 2) = 36 m at the building line
+    assert mid.volume_m3 == pytest.approx(mid.footprint_area_m2 * 22.99, rel=0.002)
+    assert "wider" in rule(r, "height.two_roads").result.lower()
+
+
+def test_through_plot_with_roads_far_apart_is_limited_by_both(store):
+    far = analyze(make_request(rect_ring(40, 70), road_width=6.0, second=((2,), 16.0)), store)
+    assert sorted(f.index for f in far.site.frontages if f.is_governing) == [0, 1]
+    near = analyze(make_request(rect_ring(40, 50), road_width=6.0, second=((2,), 16.0)), store)
+    assert [f.road_width_m for f in near.site.frontages if f.is_governing] == [16.0]
+
+
+def test_equal_roads_both_limit_the_height(store):
+    r = analyze(make_request(RING, road_width=8.0, second=((1,), 8.0)), store)
+    assert sorted(f.index for f in r.site.frontages if f.is_governing) == [0, 1]
+
+
+def test_validator_applies_the_narrower_road_to_a_building_over_60_m(store, monkeypatch):
+    from shapely.geometry import box
+
+    from concepts.validate import Plate, validate
+
+    ctx = context_of(make_request(LONG_CORNER, road_width=6.0, second=((1,), 16.0)), store,
+                     monkeypatch)
+    x0 = min(x for x, _ in LONG_CORNER)
+    y0 = min(y for _, y in LONG_CORNER)
+
+    def stack(length):
+        # 3 m from the south (6 m) road, 3 m from the west boundary, 7 storeys = 22.4 m
+        g = box(x0 + 3, y0 + 3, x0 + 3 + length, y0 + 23)
+        return [Plate(i + 1, i * 3.2, (i + 1) * 3.2, "residential", g) for i in range(7)]
+
+    # 70 m along the narrower road: its 2 x (6 + 3) = 18 m limit applies, 22.4 m fails
+    _, long_checks, long_ok = validate(ctx, stack(70))
+    assert check(long_checks, "height.road_plane").status == "fail" and not long_ok
+    # 50 m along it: the wider road alone governs and 22.4 m is fine
+    _, short_checks, _ = validate(ctx, stack(50))
+    assert check(short_checks, "height.road_plane").status == "pass"
+    assert check(short_checks, "height.two_roads").status == "pass"
+
+
+def test_parking_floors_keep_3_m_from_neighbouring_land(store, monkeypatch):
+    from concepts.generate import _build, _condo_strategies
+    from concepts.validate import Plate, validate
+    from geometry.envelope import footprint_region
+
+    # 4,200 m2 plot: a 9 m walk-up is a large building, so it needs parking floors
+    ctx = context_of(make_request(rect_ring(60, 70), road_width=12.0), store, monkeypatch)
+    walk_up = next(s for s in _condo_strategies() if s.id == "walk-up")
+    plates = _build(ctx, walk_up)
+    parking = [p for p in plates if p.use == "parking"]
+    assert parking, "expected at least one parking floor"
+    for p in parking:
+        assert p.geom.distance(ctx.site.boundary_lines) >= 3.0 - 0.02
+    _, checks, ok = validate(ctx, plates)
+    assert check(checks, "setback.parking_floor").status == "pass" and ok
+
+    # the same building 2 m from the boundary, as the low-rise setback alone would allow
+    spec = ctx.classes["low"]
+    at_2m = footprint_region(ctx.site, spec.tiers[0].road_setbacks, 2.0)
+    bad = [Plate(p.level, p.z0, p.z1, p.use, at_2m) for p in plates]
+    _, checks, ok = validate(ctx, bad)
+    assert check(checks, "setback.parking_floor").status == "fail" and not ok
+
+
+def test_fifteen_parking_spaces_need_a_6_m_access_road(store):
+    # Within 500 m of a station the 10,000 m2 tier is open whatever the road, so a
+    # 5 m soi can carry a large building: 7,200 m2 needs 60 spaces (1 per 120 m2).
+    narrow = analyze(make_request(RING, road_width=5.0, station_override=True), store)
+    wide = analyze(make_request(RING, road_width=6.0, station_override=True), store)
+    assert narrow.concepts and wide.concepts
+    for c in narrow.concepts:
+        assert c.metrics.parking_required >= 15
+        assert check(c, "access.parking_road").status == "fail" and not c.passes
+    for c in wide.concepts:
+        assert check(c, "access.parking_road").status == "pass"
+    # no parking needed: the rule has nothing to say
+    small = analyze(make_request(RING, road_width=5.0), store)
+    assert all(check(c, "access.parking_road").status == "pass" for c in small.concepts)
+    assert rule(narrow, "access.parking_road").applies
+
+
+def test_rules_the_tool_does_not_evaluate_are_listed_as_missing(store):
+    r = analyze(make_request(RING, road_width=12.0), store)
+    for rid in ("access.clear_strip", "access.on_public_way", "setback.corner_chamfer",
+                "height.wide_road_nearby", "environment.eia_riverside"):
+        row = rule(r, rid)
+        assert row.verification == "missing" and not row.applies
+        assert row.source.instrument and row.result
+    assert rule(r, "setback.parking_floor").verification == "provisional"

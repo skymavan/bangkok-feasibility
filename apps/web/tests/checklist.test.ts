@@ -8,6 +8,7 @@ import {
   countStatuses,
   countsText,
   firstFailure,
+  isNotEvaluated,
   ruleCountsText,
   sameForAll,
 } from "@/lib/checklist";
@@ -129,14 +130,24 @@ describe("conceptsStatus", () => {
 });
 
 describe("ruleCountsText", () => {
-  const r = (applies: boolean) => ({ applies });
+  const applied = { applies: true, verification: "verified" };
+  const notApplicable = { applies: false, verification: "verified" };
+  const notEvaluated = { applies: false, verification: "missing" };
+  const times = <T,>(n: number, value: T): T[] => Array.from({ length: n }, () => value);
 
-  it("separates the rules that apply from those that do not", () => {
-    const rules = [...Array.from({ length: 14 }, () => r(true)), ...Array.from({ length: 6 }, () => r(false))];
-    expect(ruleCountsText(rules)).toBe("14 applied · 6 not applicable");
+  it("separates rules that apply, do not apply, and were not evaluated", () => {
+    const rules = [...times(14, applied), ...times(4, notApplicable), ...times(7, notEvaluated)];
+    expect(ruleCountsText(rules)).toBe("14 applied · 4 not applicable · 7 not evaluated");
   });
 
-  it("leaves out an empty half", () => {
-    expect(ruleCountsText([r(true), r(true)])).toBe("2 applied");
+  it("leaves out an empty group", () => {
+    expect(ruleCountsText(times(2, applied))).toBe("2 applied");
+    expect(ruleCountsText([...times(3, applied), notEvaluated])).toBe("3 applied · 1 not evaluated");
+  });
+
+  it("tells a rule the tool could not evaluate from one that does not apply", () => {
+    expect(isNotEvaluated(notEvaluated)).toBe(true);
+    expect(isNotEvaluated(notApplicable)).toBe(false);
+    expect(isNotEvaluated({ applies: true, verification: "missing" })).toBe(false);
   });
 });
