@@ -6,6 +6,10 @@ name: Deploy
 #
 # Repository variables (Settings > Secrets and variables > Actions > Variables):
 #   GCP_PROJECT_ID, GCP_REGION, GCP_WIF_PROVIDER, GCP_DEPLOY_SA, GCP_RUNTIME_SA
+#
+# The services are public through Cloud Run's "no invoker IAM check" setting
+# rather than an allUsers grant: the Google Cloud organisation restricts IAM
+# grants to its own members (domain restricted sharing).
 on:
   push:
     branches: [main]
@@ -57,7 +61,7 @@ jobs:
             --project "$PROJECT" --region "$REGION" \
             --image "$REGISTRY/api:$GITHUB_SHA" \
             --service-account "${{ vars.GCP_RUNTIME_SA }}" \
-            --allow-unauthenticated \
+            --no-invoker-iam-check \
             --min-instances 0 --max-instances 2 \
             --cpu 1 --memory 1Gi --cpu-boost \
             --quiet
@@ -96,7 +100,7 @@ jobs:
             --project "$PROJECT" --region "$REGION" \
             --image "$REGISTRY/web:$GITHUB_SHA" \
             --service-account "${{ vars.GCP_RUNTIME_SA }}" \
-            --allow-unauthenticated \
+            --no-invoker-iam-check \
             --min-instances 0 --max-instances 2 \
             --cpu 1 --memory 512Mi \
             --quiet
