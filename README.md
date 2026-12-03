@@ -1,5 +1,9 @@
 # Plot Feasibility — Bangkok
 
+**Live:** https://bangkok-feasibility-web-232401800129.asia-south1.run.app  ·  **API:** https://bangkok-feasibility-api-232401800129.asia-south1.run.app/api/health
+
+The services scale to zero, so the first visit after an idle spell takes a few seconds to wake them.
+
 Draw a plot on the map, say which road it faces and how wide that road is, pick a building type, and see what the rules allow: floor area, open space, setbacks, height, the 3D space a building may fill, and concept designs that fit, each with a pass/fail checklist. The plot sits among the real surrounding buildings and roads.
 
 Scope: one zone done properly. The tool is built and verified for zone **ย.4** (low-density residential served by mass transit) of the Bangkok Comprehensive Plan B.E. 2556 (2013), which is the plan in force as of December 2026. Other residential and commercial zones run through the same engine with numbers from the same regulation text, and are labelled *provisional*.
@@ -121,13 +125,13 @@ Area-specific ordinances (riverside, conservation areas, 15 m strips along 37 ma
 
 ## Deployment
 
-Both halves run on Google Cloud Run as separate services that scale to zero (min 0, max 2 instances each):
+Both halves run on Google Cloud Run (region `asia-south1`) as separate services that scale to zero (min 0, max 2 instances each):
 
 | Service | Image | Notes |
 |---|---|---|
 | `bangkok-feasibility-api` | root `Dockerfile` (API plus the cached data) | 1 vCPU, 1 GiB |
 | `bangkok-feasibility-web` | `apps/web/Dockerfile` (Next.js standalone server) | 1 vCPU, 512 MiB; the API address is a build argument |
 
-`.github/workflows/deploy.yml` does it on every push to `main`: it runs the CI workflow, builds and deploys the API, builds the web image against the API's address, deploys it, and sets `ALLOWED_ORIGINS` on the API to the web app's addresses. GitHub signs in to Google with Workload Identity Federation, so the repository holds no key. The workflow reads five repository variables: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `GCP_RUNTIME_SA`.
+`.github/workflows/deploy.yml` does it on every push to `main`: it runs the CI workflow, builds and deploys the API, builds the web image against the API's address, deploys it, and sets `ALLOWED_ORIGINS` on the API to the web app's addresses. GitHub signs in to Google with Workload Identity Federation, so the repository holds no key. The services are made public with Cloud Run's `--no-invoker-iam-check`, because the Google Cloud organisation does not allow `allUsers` grants. The workflow reads five repository variables: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `GCP_RUNTIME_SA`.
 
 With min instances at zero, the first request after an idle period waits a few seconds for each service to start.
